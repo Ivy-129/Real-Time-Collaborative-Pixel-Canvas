@@ -14,10 +14,12 @@ stress_test: test/stress_test.o libcanvas.a
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 protocol_test: test/protocol_test.o libcanvas.a
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
-check: all protocol_test
+integration_test: test/integration_test.o | stress_test
+	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+check: all protocol_test integration_test
 	./protocol_test
-	python3 test/integration.py
-check-server: all
-	python3 -B test/server_test.py
+	./integration_test
+check-server: all integration_test
+	./integration_test --check-server
 clean:
-	$(RM) server server.o common/protocol.o test/stress_test.o test/protocol_test.o libcanvas.a stress_test protocol_test
+	$(RM) server server.o common/protocol.o test/stress_test.o test/protocol_test.o test/integration_test.o libcanvas.a stress_test protocol_test integration_test
