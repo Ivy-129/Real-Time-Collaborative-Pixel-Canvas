@@ -98,14 +98,42 @@ int main(int argc, char **argv) {
                 for (int x=0; x<SIDE; x++) mismatches+=canvas[y][x]!=(x+y)%8;
         }
     }
-    printf("connections=%d/%d ack=%d/%d failures=%d timeouts=%d ",
-           connections,n,count,n*SIDE,failures,timeouts);
-    if (mismatches<0) puts("mismatches=unverified");
-    else printf("mismatches=%d\n",mismatches);
-    if (count && end>start) {
-        qsort(samples,count,sizeof(double),compare);
-        printf("elapsed=%.4f s throughput=%.1f writes/s p50=%.3f ms p95=%.3f ms\n",
-               end-start,count/(end-start),samples[(count+1)/2-1],samples[(95*count+99)/100-1]);
+    const int planned = n * SIDE;
+    const int failed = failures || mismatches != 0 || count != planned;
+    const double elapsed = end - start;
+
+    puts("\n=== Stress Test Results ===");
+    printf("Result:           %s\n", failed ? "FAIL" : "PASS");
+    if (count && elapsed > 0) {
+        printf("Write Time:       %.4f s\n", elapsed);
+        printf("Throughput:       %.1f writes/s\n", count / elapsed);
+    } else {
+        puts("Write Time:       N/A\nThroughput:       N/A");
     }
-    return failures || mismatches!=0 || count!=n*SIDE;
+    printf("ACK Rate:         %.2f%%\n", 100.0 * count / planned);
+
+    puts("\n--- Canvas Breakdown ---");
+    printf("Connections:      %d/%d\n", connections, n);
+    printf("Writes ACKed:     %d/%d\n", count, planned);
+    printf("Errors:           %d\n", failures);
+    printf("  Timeouts:       %d\n", timeouts);
+    if (mismatches < 0) puts("Pixel Mismatches: unverified");
+    else printf("Pixel Mismatches: %d\n", mismatches);
+
+    puts("\n--- Latency Stats (ms) ---");
+    if (count) {
+        double sum = 0;
+        for (int i = 0; i < count; i++) sum += samples[i];
+        qsort(samples, count, sizeof(double), compare);
+        printf("Avg:              %.3f\n", sum / count);
+        printf("Min:              %.3f\n", samples[0]);
+        printf("Max:              %.3f\n", samples[count - 1]);
+        printf("P50:              %.3f\n", samples[(count - 1) / 2]);
+        printf("P95:              %.3f\n", samples[(95 * count - 1) / 100]);
+        printf("P99:              %.3f\n", samples[(99 * count - 1) / 100]);
+    } else {
+        puts("N/A (no successful writes)");
+    }
+    putchar('\n');
+    return failed;
 }

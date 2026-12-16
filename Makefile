@@ -19,6 +19,7 @@ integration_test: test/integration_test.o | stress_test
 check: all protocol_test integration_test
 	./protocol_test
 	./integration_test
+	./integration_test --check-server
 check-server: all integration_test
 	./integration_test --check-server
 clean:
