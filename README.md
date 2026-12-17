@@ -76,18 +76,48 @@ flowchart TD
 
 ## Build & Run
 
-### Build
+### Build the server and tests
 
-Use Linux or WSL 2 with a C11 compiler, GNU Make, and POSIX threads. The GUI requires a desktop session or WSLg. The project archive includes raylib 5.5 for Linux x86-64. Without the bundled library, install raylib development files and check that `pkg-config --modversion raylib` succeeds.
-
-From the project root on Ubuntu, rebuild both components to avoid reusing packaged binaries.
+Run the commands below from the repository root in an Ubuntu terminal (Linux or WSL 2). The server, stress tester, and automated tests work without raylib or a graphical desktop.
 
 ```bash
 sudo apt update
-sudo apt install build-essential pkg-config libgl1-mesa-dev libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev
-make clean && make
+sudo apt install build-essential
+make -B
+```
+
+The first build uses `-B` to recompile the object files included in the repository. For later builds, run `make`. To test the server without building the GUI, run `make check`.
+
+### Build the desktop client
+
+The client needs **raylib 5.5** and a Linux desktop or WSLg to open a window. A fresh Git clone does not include raylib. Install the graphics dependencies first, then download raylib separately.
+
+```bash
+sudo apt install curl ca-certificates pkg-config libgl1-mesa-dev libx11-dev \
+  libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev
+uname -m
+```
+
+If `uname -m` prints `x86_64`, download the [official raylib 5.5 Linux x86-64 release](https://github.com/raysan5/raylib/releases/tag/5.5) into the directory that `client/Makefile` checks first. Git ignores this directory.
+
+```bash
+raylib_dir=tmp/gui/raylib-5.5_linux_amd64
+mkdir -p "$raylib_dir" &&
+curl -fL https://github.com/raysan5/raylib/releases/download/5.5/raylib-5.5_linux_amd64.tar.gz \
+  -o tmp/gui/raylib-5.5.tar.gz &&
+tar -xzf tmp/gui/raylib-5.5.tar.gz -C "$raylib_dir" --strip-components=1 &&
+ls "$raylib_dir/include/raylib.h" "$raylib_dir/lib/libraylib.a"
+```
+
+On other architectures, install the raylib development files for your platform instead. You can also skip the download if `pkg-config --modversion raylib` already reports a compatible system installation.
+
+Once both files are listed or the system installation is available, build the client.
+
+```bash
 make -C client clean && make -C client
 ```
+
+If you see `raylib.h: No such file or directory` or `No package 'raylib' found`, check that you ran the download commands from the repository root. The local library works without a `raylib.pc` file. The Makefile only uses `pkg-config` when it cannot find the local `libraylib.a`.
 
 ### Run Server
 
